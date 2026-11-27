@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Black Friday Performance Tracker</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-dark:#132342; --navy-soft:#2C4A80;
+    --orange:#C55A11; --orange-soft:#F3D9C3; --gold:#BF8F00;
+    --paper:#F5F3EE; --card:#FFFFFF; --ink:#26262A; --ink-soft:#6B6B72;
+    --line:#E3E0D8; --green:#2E7D46; --red:#B3261E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+
+  .topbar{background:var(--navy);color:#fff;padding:22px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;border-bottom:3px solid var(--orange);}
+  .brand .co{font-size:12px;letter-spacing:.06em;color:#B9C4DA;}
+  .brand h1{margin:2px 0 0;font-size:22px;font-weight:600;}
+  .brand .sub{font-size:12.5px;color:#CBD5E8;margin-top:3px;}
+  .brand .tag{display:inline-block;margin-top:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);padding:3px 10px;border-radius:12px;font-size:10.5px;color:#fff;letter-spacing:.03em;}
+  .brand .savenote{display:block;margin-top:6px;font-size:11px;color:#CBD5E8;}
+  .datebox{display:flex;flex-direction:column;gap:4px;}
+  .datebox label{font-size:11px;color:#B9C4DA;}
+  .datebox input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:5px;padding:6px 8px;font-size:13px;font-family:inherit;color-scheme:dark;}
+
+  .wrap{max-width:1200px;margin:0 auto;padding:0 32px;}
+
+  /* marketplace tabs */
+  .mtabs{display:flex;gap:10px;flex-wrap:wrap;padding-top:20px;}
+  .mtab{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 22px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink-soft);font-family:inherit;text-align:left;}
+  .mtab.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .mtab.all.active{background:var(--orange);border-color:var(--orange);}
+  .mtab .dsub{display:block;font-size:11px;font-weight:500;margin-top:2px;opacity:.85;}
+
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding-top:18px;}
+  .stat-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:8px;padding:14px 16px;}
+  .stat-card.acos{border-top-color:var(--orange);}
+  .stat-card .slabel{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;}
+  .stat-card .sval{font-size:23px;font-weight:800;color:var(--navy);margin-top:4px;}
+  .stat-card.acos .sval{color:var(--orange);}
+
+  .modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:14px;font-size:12.5px;color:var(--ink-soft);}
+  .modebar select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12.5px;font-family:inherit;background:#fff;color:var(--ink);max-width:100%;}
+  .helper-note{padding-top:14px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;}
+  .helper-note b{color:var(--navy);}
+
+  .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:16px;}
+  .slot-card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .slot-head{background:var(--navy-dark);color:#fff;padding:10px 14px;font-weight:700;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;}
+  .slot-head .sh-acos{font-size:11px;font-weight:700;background:rgba(255,255,255,.15);padding:2px 8px;border-radius:10px;}
+  .slot-body{padding:12px 14px 14px;}
+  .field{margin-bottom:10px;}
+  .field label{display:block;font-size:11px;color:var(--ink-soft);margin-bottom:4px;font-weight:600;}
+  .field input{width:100%;border:1px solid var(--line);border-radius:5px;padding:8px 9px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff;}
+  .field input:focus{outline:2px solid var(--gold);border-color:var(--gold);}
+  .delta-row{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--ink-soft);display:flex;justify-content:space-between;}
+  .delta-row span b{color:var(--green);}
+
+  .day-summary-card{background:var(--orange-soft);border:1px solid #E8C4A0;border-radius:8px;padding:12px 18px;font-size:13px;display:flex;gap:24px;flex-wrap:wrap;color:#6b3110;margin-top:16px;}
+  .day-summary-card b{color:var(--orange);}
+
+  /* combined view */
+  .ctable{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px;margin-top:16px;}
+  .ctable th{background:var(--navy);color:#fff;text-align:left;padding:10px 12px;font-size:12px;}
+  .ctable td{padding:10px 12px;border-bottom:1px solid var(--line);}
+  .ctable tr.total td{font-weight:800;background:#FBFAF7;color:var(--navy);}
+  .tscroll{overflow-x:auto;}
+  .dash{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-top:18px;}
+  @media (max-width:1000px){ .dash{grid-template-columns:1fr;} }
+  .acc-card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .acc-head{background:var(--navy);color:#fff;padding:12px 16px;font-weight:700;font-size:15px;border-bottom:3px solid var(--orange);}
+  .acc-body{padding:14px 16px 16px;}
+  .acc-sales{font-size:30px;font-weight:800;color:var(--navy);}
+  .acc-sales small{display:block;font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px;}
+  .acc-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0;}
+  .acc-kpi{background:var(--paper);border-radius:6px;padding:8px 10px;}
+  .acc-kpi .k{font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;}
+  .acc-kpi .v{font-size:16px;font-weight:800;color:var(--navy);margin-top:2px;}
+  .acc-kpi.acos .v{color:var(--orange);}
+  .acc-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .acc-table th{text-align:left;color:var(--ink-soft);font-size:10.5px;padding:5px 4px;border-bottom:1px solid var(--line);}
+  .acc-table td{padding:6px 4px;border-bottom:1px solid var(--line);}
+
+  .export-wrap{padding-top:22px;padding-bottom:40px;display:flex;gap:12px;flex-wrap:wrap;}
+  .export-btn{background:var(--navy);color:#fff;border:none;padding:13px 22px;border-radius:7px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .export-btn:hover{background:var(--navy-soft);}
+  .export-btn.secondary{background:transparent;color:var(--navy);border:1px solid var(--navy);}
+  .export-btn.secondary:hover{background:#fff;}
+  .export-btn.reset{background:transparent;color:var(--ink-soft);border:1px solid var(--line);margin-left:auto;}
+  .export-btn.reset:hover{color:var(--red);border-color:var(--red);}
+
+  footer{text-align:center;font-size:11.5px;color:#9a978c;padding:6px 0 34px;}
+
+  @media (max-width:1000px){ .slots{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:900px){ .stats{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:560px){ .slots{grid-template-columns:1fr;} .topbar{padding:18px;} .wrap{padding:0 18px;} }
+
+  .print-only{display:none;}
+  @media print{
+    .no-print{display:none !important;}
+    .print-only{display:block !important;}
+    body{background:#fff;}
+    #printReport{padding:0 14px;}
+    #printReport h1{font-size:21px;color:var(--navy);margin-bottom:2px;}
+    #printReport .rmeta{font-size:11.5px;color:var(--ink-soft);margin-bottom:16px;}
+    #printReport .rsummary{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;margin-bottom:18px;border:1px solid var(--line);border-radius:6px;padding:12px 16px;}
+    #printReport .rsummary b{color:var(--navy);}
+    #printReport .rday{page-break-inside:avoid;margin-bottom:16px;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+    #printReport .rday-head{background:var(--navy);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #printReport table{width:100%;border-collapse:collapse;font-size:11px;}
+    #printReport th{background:#EDEBE4;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #printReport td{padding:6px 10px;border-bottom:1px solid var(--line);}
+    #printReport .rtotal-row td{font-weight:700;background:#FBFAF7;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar no-print">
+  <div class="brand">
+    <div class="co">DIGITWEB LANKA &middot; T. AJINTHA</div>
+    <h1>Black Friday Performance Tracker</h1>
+    <div class="sub">LEDSone UK &middot; DCVoltage UK &middot; SRM UK &middot; LEDSone FR &middot; LEDSone IT &middot; LEDSone DE &middot; Checkpoints: 9:00 AM &middot; 12:00 Noon &middot; 3:00 PM &middot; 6:00 PM</div>
+    <div class="tag">PERSONAL TRACKER — NOT SHARED</div>
+    <span class="savenote" id="saveNote"></span>
+  </div>
+  <div class="datebox">
+    <label>Date</label>
+    <input type="date" id="pdDate">
+  </div>
+</div>
+
+<div class="wrap no-print">
+  <div class="mtabs" id="mtabs"></div>
+  <div class="stats" id="statsStrip"></div>
+  <div class="modebar">
+    <label for="modeSel">Entry mode:</label>
+    <select id="modeSel">
+      <option value="sum">Each checkpoint = that period only → Day total = SUM of checkpoints</option>
+      <option value="cum">Each checkpoint = running total (Seller Central) → Day total = latest checkpoint</option>
+    </select>
+  </div>
+  <div class="helper-note" id="helperNote"></div>
+  <div id="mainArea"></div>
+</div>
+
+<div class="wrap no-print">
+  <div class="export-wrap">
+    <button class="export-btn" id="downloadPdfBtn">Download final report (PDF)</button>
+    <button class="export-btn secondary" id="downloadCsvBtn">Export data (CSV)</button>
+    <button class="export-btn secondary" id="backupBtn">Backup (JSON)</button>
+    <button class="export-btn secondary" id="restoreBtn">Restore backup</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+    <button class="export-btn reset" id="resetBtn">Clear all data</button>
+  </div>
+</div>
+
+<footer class="no-print">Confidential &middot; Personal working tracker &middot; Digitweb Lanka</footer>
+<div class="print-only" id="printReport"></div>
+
+<script>
+const MARKETS = [
+  { key:"ledsone", label:"LEDSone UK" },
+  { key:"dcv",     label:"DCVoltage UK" },
+  { key:"srm",     label:"SRM UK" },
+  { key:"ledfr",   label:"LEDSone FR" },
+  { key:"ledit",   label:"LEDSone IT" },
+  { key:"ledde",   label:"LEDSone DE" },
+];
+const EUR = { ledfr:1, ledit:1, ledde:1 };
+function sym(mk){ return EUR[mk] ? '€' : '£'; }
+const SLOTS = [
+  { key:"9am",  label:"9:00 AM" },
+  { key:"12pm", label:"12:00 Noon" },
+  { key:"3pm",  label:"3:00 PM" },
+  { key:"6pm",  label:"6:00 PM" },
+];
+const FIELDS = [
+  { key:"sales",  label:"Total Sales", step:"0.01" },
+  { key:"units",  label:"Unit Orders",     step:"1" },
+  { key:"orders", label:"Total Orders",    step:"1" },
+  { key:"ppc",    label:"PPC Spend",   step:"0.01" },
+];
+
+const STORAGE_KEY = "live-data-log-1day-3markets-v1";
+let data = {};          // data[marketKey][slotKey] = {sales, units, orders, ppc}
+let pdDate = null;
+let mode = 'sum';       // 'sum' = each checkpoint is that period only, day total = SUM; 'cum' = running totals, day total = latest
+let activeTab = 0;      // 0..N-1 marketplaces, N = dashboard
+
+function emptyEntry(){ return { sales:'', units:'', orders:'', ppc:'' }; }
+function ensureData(){
+  MARKETS.forEach(m => {
+    if(!data[m.key]) data[m.key] = {};
+    SLOTS.forEach(s => { if(!data[m.key][s.key]) data[m.key][s.key] = emptyEntry(); });
+  });
+}
+
+/* ---------- storage (never cleared on refresh; only by "Clear all data") ---------- */
+let saveOk = true;
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ data, pdDate, mode, savedAt: new Date().toISOString() }));
+    saveOk = true;
+  }catch(e){ saveOk = false; }
+  updateSaveNote();
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const l = JSON.parse(raw);
+      data = l.data || {};
+      pdDate = l.pdDate || null;
+      mode = l.mode || 'sum';
+    }
+  }catch(e){ saveOk = false; }
+  ensureData();
+  updateSaveNote();
+}
+function updateSaveNote(){
+  const n = document.getElementById('saveNote');
+  n.textContent = saveOk
+    ? "Every entry saves automatically — refresh pannalum, next day open pannalum data irukkum."
+    : "Storage blocked in this browser — use Backup (JSON) to keep your data.";
+}
+
+/* ---------- helpers ---------- */
+function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function isFilled(e){ return FIELDS.some(f => String(e[f.key]).trim() !== ''); }
+function fmtGBP(n, mk){ return (mk ? sym(mk) : '£') + n.toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+function fmtInt(n){ return Math.round(n).toLocaleString('en-GB'); }
+function acosOf(sales, ppc){ return sales > 0 ? (ppc/sales)*100 : null; }
+function acosTxt(a){ return a === null ? '—' : a.toFixed(1) + '%'; }
+
+// Day total for one marketplace
+//  sum mode: add up every checkpoint (each checkpoint = that period only)
+//  cum mode: take the last filled checkpoint (each checkpoint = running total)
+function latest(mk){
+  if(mode === 'sum'){
+    let t = { sales:0, units:0, orders:0, ppc:0 };
+    SLOTS.forEach(sl => { const e = data[mk][sl.key]; t.sales+=num(e.sales); t.units+=num(e.units); t.orders+=num(e.orders); t.ppc+=num(e.ppc); });
+    return t;
+  }
+  for(let i = SLOTS.length-1; i >= 0; i--){
+    const e = data[mk][SLOTS[i].key];
+    if(isFilled(e)) return { sales:num(e.sales), units:num(e.units), orders:num(e.orders), ppc:num(e.ppc) };
+  }
+  return { sales:0, units:0, orders:0, ppc:0 };
+}
+// running total up to and including slot idx (sum mode)
+function running(mk, idx){
+  let t = { sales:0, orders:0 };
+  for(let i = 0; i <= idx; i++){ const e = data[mk][SLOTS[i].key]; t.sales+=num(e.sales); t.orders+=num(e.orders); }
+  return t;
+}
+function slotInfoHtml(mk, idx){
+  if(mode === 'sum'){
+    const r = running(mk, idx);
+    return `<span>Running total: <b>${fmtGBP(r.sales, mk)}</b></span><span>${fmtInt(r.orders)} orders</span>`;
+  }
+  const d = delta(mk, idx);
+  return `<span>Δ since prev: <b>${fmtGBP(d.sales, mk)}</b></span><span>${fmtInt(d.orders)} orders</span>`;
+}
+function delta(mk, idx){
+  const cur = data[mk][SLOTS[idx].key];
+  let prev = null;
+  for(let i = idx-1; i >= 0; i--){
+    const p = data[mk][SLOTS[i].key];
+    if(isFilled(p)){ prev = p; break; }
+  }
+  const p = prev || emptyEntry();
+  return { sales:num(cur.sales)-num(p.sales), orders:num(cur.orders)-num(p.orders) };
+}
+/* ---------- render ---------- */
+function renderTabs(){
+  const w = document.getElementById('mtabs');
+  w.innerHTML = '';
+  MARKETS.forEach((m,i) => {
+    const l = latest(m.key);
+    const b = document.createElement('button');
+    b.className = 'mtab' + (activeTab===i ? ' active' : '');
+    b.innerHTML = `${m.label}<span class="dsub">${fmtGBP(l.sales, m.key)} so far</span>`;
+    b.onclick = () => { activeTab = i; render(); };
+    w.appendChild(b);
+  });
+  const b = document.createElement('button');
+  b.className = 'mtab all' + (activeTab===MARKETS.length ? ' active' : '');
+  b.innerHTML = `Dashboard<span class="dsub">all marketplaces side by side</span>`;
+  b.onclick = () => { activeTab = MARKETS.length; render(); };
+  w.appendChild(b);
+}
+
+function renderStats(){
+  if(activeTab === MARKETS.length){
+    document.getElementById('statsStrip').innerHTML = '';
+    document.getElementById('helperNote').innerHTML = `<b>Dashboard:</b> ovvoru account-oda day total thaniya kaattum (accounts-a serthu sum panna maatten). Data enter pannura idam account tab-la mattum.`;
+    return;
+  }
+  const t = latest(MARKETS[activeTab].key);
+  const a = acosOf(t.sales, t.ppc);
+  document.getElementById('statsStrip').innerHTML = `
+    <div class="stat-card"><div class="slabel">Total Sales</div><div class="sval">${fmtGBP(t.sales, MARKETS[activeTab].key)}</div></div>
+    <div class="stat-card"><div class="slabel">Total Orders</div><div class="sval">${fmtInt(t.orders)}</div></div>
+    <div class="stat-card"><div class="slabel">Total Units</div><div class="sval">${fmtInt(t.units)}</div></div>
+    <div class="stat-card"><div class="slabel">PPC Spend</div><div class="sval">${fmtGBP(t.ppc, MARKETS[activeTab].key)}</div></div>
+    <div class="stat-card acos"><div class="slabel">ACOS</div><div class="sval">${acosTxt(a)}</div></div>`;
+  document.getElementById('helperNote').innerHTML = (mode === 'sum'
+    ? `<b>${MARKETS[activeTab].label}:</b> ovvoru checkpoint-lum <b>andha period-oda figures mattum</b> enter pannunga. <b>Day total = ellaa checkpoints-um serthu SUM</b> (mela kaattuthu). ACOS auto calculate aagum.`
+    : `<b>${MARKETS[activeTab].label}:</b> each checkpoint-la <b>running total for the day so far</b> (Seller Central cumulative) enter pannunga. Day total = last filled checkpoint.`);
+}
+
+function renderMain(){
+  const area = document.getElementById('mainArea');
+  if(activeTab === MARKETS.length){ renderCombined(area); return; }
+  const mk = MARKETS[activeTab].key;
+  area.innerHTML = `<div class="slots" id="slots"></div><div id="daySummary"></div>`;
+  const wrap = document.getElementById('slots');
+
+  SLOTS.forEach((slot, idx) => {
+    const entry = data[mk][slot.key];
+    const a = acosOf(num(entry.sales), num(entry.ppc));
+    const card = document.createElement('div');
+    card.className = 'slot-card';
+    card.innerHTML = `
+      <div class="slot-head"><span>${slot.label}</span><span class="sh-acos">ACOS ${acosTxt(a)}</span></div>
+      <div class="slot-body">
+        ${FIELDS.map(f => `
+          <div class="field"><label>${f.key==='sales'||f.key==='ppc' ? f.label+' ('+sym(mk)+')' : f.label}</label>
+          <input type="number" step="${f.step}" min="0" data-field="${f.key}" value="${entry[f.key]}" placeholder="0"></div>`).join('')}
+        <div class="delta-row">${slotInfoHtml(mk, idx)}</div>
+      </div>`;
+    card.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', e => {
+        data[mk][slot.key][e.target.getAttribute('data-field')] = e.target.value;
+        saveState();
+        // update everything except the cards (keeps cursor focus)
+        renderTabs(); renderStats(); renderDaySummary(mk);
+        SLOTS.forEach((s2, i2) => {
+          const c2 = wrap.children[i2];
+          const en = data[mk][s2.key];
+          c2.querySelector('.sh-acos').textContent = 'ACOS ' + acosTxt(acosOf(num(en.sales), num(en.ppc)));
+          c2.querySelector('.delta-row').innerHTML = slotInfoHtml(mk, i2);
+        });
+      });
+    });
+    wrap.appendChild(card);
+  });
+  renderDaySummary(mk);
+}
+
+function renderDaySummary(mk){
+  const l = latest(mk);
+  document.getElementById('daySummary').innerHTML = `
+    <div class="day-summary-card">
+      <span><b>${MARKETS.find(m=>m.key===mk).label} — day total so far</b></span>
+      <span>Sales: <b>${fmtGBP(l.sales, mk)}</b></span>
+      <span>Units: <b>${fmtInt(l.units)}</b></span>
+      <span>Orders: <b>${fmtInt(l.orders)}</b></span>
+      <span>PPC: <b>${fmtGBP(l.ppc, mk)}</b></span>
+      <span>ACOS: <b>${acosTxt(acosOf(l.sales,l.ppc))}</b></span>
+    </div>`;
+}
+
+function renderCombined(area){
+  area.innerHTML = '<div class="dash">' + MARKETS.map(m => {
+    const l = latest(m.key);
+    const rows = SLOTS.map(sl => {
+      const e = data[m.key][sl.key];
+      return `<tr><td>${sl.label}</td><td>${fmtGBP(num(e.sales), m.key)}</td><td>${fmtInt(num(e.orders))}</td><td>${fmtGBP(num(e.ppc), m.key)}</td><td>${acosTxt(acosOf(num(e.sales),num(e.ppc)))}</td></tr>`;
+    }).join('');
+    return `<div class="acc-card">
+      <div class="acc-head">${m.label}</div>
+      <div class="acc-body">
+        <div class="acc-sales"><small>Total Sales</small>${fmtGBP(l.sales, m.key)}</div>
+        <div class="acc-kpis">
+          <div class="acc-kpi"><div class="k">Orders</div><div class="v">${fmtInt(l.orders)}</div></div>
+          <div class="acc-kpi"><div class="k">Units</div><div class="v">${fmtInt(l.units)}</div></div>
+          <div class="acc-kpi"><div class="k">PPC Spend</div><div class="v">${fmtGBP(l.ppc, m.key)}</div></div>
+          <div class="acc-kpi acos"><div class="k">ACOS</div><div class="v">${acosTxt(acosOf(l.sales,l.ppc))}</div></div>
+        </div>
+        <table class="acc-table"><tr><th>Checkpoint</th><th>Sales</th><th>Orders</th><th>PPC</th><th>ACOS</th></tr>${rows}</table>
+      </div></div>`;
+  }).join('') + '</div>';
+}
+
+function render(){ renderTabs(); renderStats(); renderMain(); }
+
+/* ---------- date ---------- */
+document.getElementById('pdDate').addEventListener('change', e => { pdDate = e.target.value; saveState(); });
+function dateLabel(){
+  if(!pdDate) return 'Date not set';
+  return new Date(pdDate + 'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+/* ---------- report (PDF via print) ---------- */
+function buildReport(){
+  const gen = new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  let h = `
+    <h1>Black Friday Performance Tracker — Final Report (per account)</h1>
+    <div class="rmeta">T. Ajintha &middot; Digitweb Lanka &middot; ${MARKETS.map(m=>m.label).join(' · ')} &middot; ${dateLabel()} &middot; Generated ${gen}</div>
+`;
+  MARKETS.forEach(m => {
+    const l = latest(m.key);
+    h += `<div class="rday"><div class="rday-head">${m.label} &middot; ${fmtGBP(l.sales, m.key)} sales, ${fmtInt(l.orders)} orders, ACOS ${acosTxt(acosOf(l.sales,l.ppc))}</div>
+      <table><tr><th>Checkpoint</th><th>Total Sales</th><th>Unit Orders</th><th>Total Orders</th><th>PPC Spend</th><th>ACOS</th><th>${mode==='sum' ? 'Running total sales' : 'Δ Sales since prev'}</th></tr>`;
+    SLOTS.forEach((s, i) => {
+      const e = data[m.key][s.key], d = delta(m.key, i);
+      h += `<tr><td>${s.label}</td><td>${fmtGBP(num(e.sales), m.key)}</td><td>${fmtInt(num(e.units))}</td><td>${fmtInt(num(e.orders))}</td><td>${fmtGBP(num(e.ppc), m.key)}</td><td>${acosTxt(acosOf(num(e.sales),num(e.ppc)))}</td><td>${fmtGBP(mode==='sum' ? running(m.key,i).sales : d.sales, m.key)}</td></tr>`;
+    });
+    h += `<tr class="rtotal-row"><td>${mode==='sum' ? 'DAY TOTAL (sum)' : 'Day total'}</td><td>${fmtGBP(l.sales, m.key)}</td><td>${fmtInt(l.units)}</td><td>${fmtInt(l.orders)}</td><td>${fmtGBP(l.ppc, m.key)}</td><td>${acosTxt(acosOf(l.sales,l.ppc))}</td><td>—</td></tr></table></div>`;
+  });
+  document.getElementById('printReport').innerHTML = h;
+}
+document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+  buildReport();
+  setTimeout(() => window.print(), 80);   // choose "Save as PDF" in the print dialog
+});
+
+/* ---------- downloads ---------- */
+function download(filename, text, type){
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+const dateTag = () => (pdDate || new Date().toISOString().slice(0,10));
+
+document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+  const rows = [['Date','Marketplace','Currency','Checkpoint','Total Sales','Unit Orders','Total Orders','PPC Spend','ACOS %', mode==='sum' ? 'Running total sales' : 'Δ Sales since prev']];
+  MARKETS.forEach(m => {
+    SLOTS.forEach((s, i) => {
+      const e = data[m.key][s.key], d = delta(m.key, i), a = acosOf(num(e.sales), num(e.ppc));
+      rows.push([dateTag(), m.label, sym(m.key)==='€'?'EUR':'GBP', s.label, num(e.sales).toFixed(2), num(e.units), num(e.orders), num(e.ppc).toFixed(2), a===null?'':a.toFixed(1), (mode==='sum' ? running(m.key,i).sales : d.sales).toFixed(2)]);
+    });
+    const l = latest(m.key), a = acosOf(l.sales, l.ppc);
+    rows.push([dateTag(), m.label, sym(m.key)==='€'?'EUR':'GBP', 'DAY TOTAL', l.sales.toFixed(2), l.units, l.orders, l.ppc.toFixed(2), a===null?'':a.toFixed(1), '']);
+  });
+  const csv = rows.map(r => r.map(x => { const s = String(x).replace(/"/g,'""'); return /[",\n]/.test(s) ? `"${s}"` : s; }).join(',')).join('\n');
+  download(`LiveDataLog_${dateTag()}.csv`, '\ufeff' + csv, 'text/csv;charset=utf-8;');
+});
+
+document.getElementById('backupBtn').addEventListener('click', () => {
+  download(`LiveDataLog_backup_${dateTag()}.json`, JSON.stringify({ data, pdDate, mode }, null, 2), 'application/json');
+});
+document.getElementById('restoreBtn').addEventListener('click', () => document.getElementById('restoreFile').click());
+document.getElementById('restoreFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const l = JSON.parse(r.result);
+      data = l.data || {}; pdDate = l.pdDate || null; mode = l.mode || 'sum';
+      ensureData(); saveState();
+      document.getElementById('modeSel').value = mode;
+      if(pdDate) document.getElementById('pdDate').value = pdDate;
+      render();
+      alert('Backup restored.');
+    }catch(err){ alert('Could not read that backup file.'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+});
+
+/* ---------- clear (only manual, double confirm) ---------- */
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if(confirm('ALL marketplaces-oda data-vum clear aagum. Sure-a?') &&
+     confirm('Last confirmation — idhu undo panna mudiyaadhu. Clear pannalaama?')){
+    data = {}; pdDate = null; ensureData(); saveState();
+    document.getElementById('pdDate').value = '';
+    render();
+  }
+});
+
+/* ---------- init ---------- */
+loadState();
+document.getElementById('modeSel').value = mode;
+document.getElementById('modeSel').addEventListener('change', e => { mode = e.target.value; saveState(); render(); });
+if(pdDate) document.getElementById('pdDate').value = pdDate;
+render();
+</script>
+</body>
+</html>
